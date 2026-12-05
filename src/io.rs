@@ -1,3 +1,5 @@
+use image::ImageDecoder;
+
 #[derive(Clone, Copy, Default)]
 pub struct RgbF {
     pub r: f32,
@@ -11,18 +13,29 @@ pub struct Image {
     pub pixels: Vec<RgbF>,
     pub alpha: Option<Vec<f32>>,
     pub linear: bool,
+    pub icc_profile: Option<Vec<u8>>,
+    pub source_gray: bool,
 }
 
 pub fn load(path: &str) -> Result<Image, String> {
     let file = std::fs::File::open(path)
         .map_err(|e| format!("Could not load image: {} ({})", path, e))?;
     let reader = std::io::BufReader::new(file);
-    let decoder = image::ImageReader::new(reader).with_guessed_format().map_err(|e| e.to_string())?;
+    let reader = image::ImageReader::new(reader).with_guessed_format().map_err(|e| e.to_string())?;
 
     let linear = false;
 
-    let dynamic = decoder.decode().map_err(|e| e.to_string())?;
+    let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
+    let icc_profile = decoder.icc_profile().map_err(|e| e.to_string())?;
+    let dynamic = image::DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
     let (width, height) = (dynamic.width() as usize, dynamic.height() as usize);
+    let source_gray = matches!(
+        dynamic.color(),
+        image::ColorType::L8
+            | image::ColorType::L16
+            | image::ColorType::La8
+            | image::ColorType::La16
+    );
     let mut pixels = Vec::with_capacity(width * height);
     let mut alpha = None;
 
@@ -104,5 +117,7 @@ pub fn load(path: &str) -> Result<Image, String> {
         pixels,
         alpha,
         linear,
+        icc_profile,
+        source_gray,
     })
 }

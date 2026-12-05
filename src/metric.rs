@@ -152,6 +152,8 @@ pub fn alpha_blend(img: &Image, bg: f32) -> Image {
             pixels: img.pixels.clone(),
             alpha: None,
             linear: img.linear,
+            icc_profile: None,
+            source_gray: img.source_gray,
         };
     };
     let mut pixels = img.pixels.clone();
@@ -167,6 +169,8 @@ pub fn alpha_blend(img: &Image, bg: f32) -> Image {
         pixels,
         alpha: None,
         linear: img.linear,
+        icc_profile: None,
+        source_gray: img.source_gray,
     }
 }
 

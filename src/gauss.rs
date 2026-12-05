@@ -124,9 +124,9 @@ pub fn fast_gaussian1d(rg: &RecursiveGaussian, input: &[f32], width: usize, out:
         let r = if right < width as isize { input[right as usize] } else { 0.0 };
         let s = l + r;
 
-        let o0 = n2[0] * s - d1[0] * y1[0] - y2[0];
-        let o1 = n2[1] * s - d1[1] * y1[1] - y2[1];
-        let o2 = n2[2] * s - d1[2] * y1[2] - y2[2];
+        let o0 = n2[0].mul_add(s, (-d1[0]).mul_add(y1[0], -y2[0]));
+        let o1 = n2[1].mul_add(s, (-d1[1]).mul_add(y1[1], -y2[1]));
+        let o2 = n2[2].mul_add(s, (-d1[2]).mul_add(y1[2], -y2[2]));
         y2 = y1;
         y1 = [o0, o1, o2];
         if n >= 0 {
@@ -179,7 +179,7 @@ fn fast_gaussian_vertical(rg: &RecursiveGaussian, input: &Plane, out: &mut Plane
 
             let mut acc = 0.0f32;
             for k in 0..3 {
-                let o = n2[k] * s - d1[k] * y1[k] - y2[k];
+                let o = n2[k].mul_add(s, (-d1[k]).mul_add(y1[k], -y2[k]));
                 y2[k] = y1[k];
                 y1[k] = o;
                 acc += o;

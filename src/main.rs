@@ -1,3 +1,4 @@
+mod cms;
 mod color;
 mod gauss;
 mod image;
@@ -40,6 +41,13 @@ fn main() -> ExitCode {
         eprintln!("Minimum image size is 8x8 pixels");
         return ExitCode::from(1);
     }
+    let orig = match cms::to_srgb(&orig) {
+        Ok(img) => img,
+        Err(e) => {
+            eprintln!("Could not convert original image: {}", e);
+            return ExitCode::from(1);
+        }
+    };
 
     let dist = match io::load(&args[2]) {
         Ok(img) => img,
@@ -52,6 +60,13 @@ fn main() -> ExitCode {
         eprintln!("Image size mismatch");
         return ExitCode::from(1);
     }
+    let dist = match cms::to_srgb(&dist) {
+        Ok(img) => img,
+        Err(e) => {
+            eprintln!("Could not convert distorted image: {}", e);
+            return ExitCode::from(1);
+        }
+    };
 
     if orig.alpha.is_none() {
         let msssim = metric::compute(&orig, &dist, 0.5);
