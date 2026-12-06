@@ -1,10 +1,6 @@
-mod cms;
-mod color;
-mod gauss;
-mod image;
-mod io;
-mod metric;
-mod weights;
+use ssimulacra2_rs::{cms, io, metric};
+
+use jxl_image_rs_integration::register_image_decoding_hook;
 
 use std::process::ExitCode;
 
@@ -29,6 +25,8 @@ fn main() -> ExitCode {
     if args.len() != 3 {
         return print_usage(args.first().map(String::as_str).unwrap_or("ssimulacra2"));
     }
+
+    register_image_decoding_hook();
 
     let orig = match io::load(&args[1]) {
         Ok(img) => img,

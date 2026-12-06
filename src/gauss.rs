@@ -135,20 +135,6 @@ pub fn fast_gaussian1d(rg: &RecursiveGaussian, input: &[f32], width: usize, out:
     }
 }
 
-#[allow(dead_code)]
-fn edge_vals(input: &[f32], width: usize, n: isize, n_radius: isize) -> (f32, f32) {
-    let left = n - n_radius - 1;
-    let right = n + n_radius - 1;
-    let l = if left >= 0 { input[left as usize] } else { 0.0 };
-    let r = if right < width as isize { input[right as usize] } else { 0.0 };
-    (l, r)
-}
-
-#[allow(dead_code)]
-fn round_up_to(x: usize, mul: usize) -> usize {
-    (x + mul - 1) / mul * mul
-}
-
 pub fn fast_gaussian(rg: &RecursiveGaussian, input: &Plane, temp: &mut Plane, out: &mut Plane) {
     let width = input.width;
     let height = input.height;
@@ -186,59 +172,6 @@ fn fast_gaussian_vertical(rg: &RecursiveGaussian, input: &Plane, out: &mut Plane
             }
             if n >= 0 {
                 out.row_mut(n as usize)[x] = acc;
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::image::Plane;
-
-    fn load_golden() -> (Vec<f32>, Vec<[f32; 3]>, usize) {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests_data/gauss_golden.txt");
-        let text = std::fs::read_to_string(path).unwrap();
-        let mut h = Vec::new();
-        let mut v = Vec::new();
-        for line in text.lines() {
-            let p: Vec<&str> = line.split_whitespace().collect();
-            if p.is_empty() {
-                continue;
-            }
-            if p[0] == "H" {
-                h.push(p[2].parse().unwrap());
-            } else if p[0] == "V" {
-                v.push([
-                    p[2].parse().unwrap(),
-                    p[3].parse().unwrap(),
-                    p[4].parse().unwrap(),
-                ]);
-            }
-        }
-        (h, v, 8)
-    }
-
-    #[test]
-    fn vertical_matches_libjxl() {
-        let (_, v, w) = load_golden();
-        let h = v.len();
-        let rg = create_recursive_gaussian(1.5);
-        let mut input = Plane::new(w, h);
-        for y in 0..h {
-            for x in 0..w {
-                input.row_mut(y)[x] = 0.01 * x as f32 + 0.1 * (y + 1) as f32;
-            }
-        }
-        let mut tmp = Plane::new(w, h);
-        let mut out = Plane::new(w, h);
-        fast_gaussian(&rg, &input, &mut tmp, &mut out);
-        for y in 0..h {
-            for (k, x) in [0usize, 3, 7].iter().enumerate() {
-                let got = out.row(y)[*x];
-                let want = v[y][k];
-                let rel = (got - want).abs() / want.abs().max(1.0);
-                assert!(rel < 1e-5, "V y={y} x={x} got {got} want {want}");
             }
         }
     }

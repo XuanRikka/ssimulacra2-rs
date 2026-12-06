@@ -1,4 +1,5 @@
-use crate::color::{make_positive_xyb, premul_absorb, srgb_to_linear, to_xyb};
+use fearless_simd::{dispatch, Simd, SimdBase, Level};
+use crate::color::{make_positive_xyb, make_positive_xyb_simd, premul_absorb, srgb_to_linear, to_xyb, to_xyb_simd};
 use crate::gauss::{RecursiveGaussian, create_recursive_gaussian, fast_gaussian};
 use crate::image::{Image3, Plane};
 use crate::io::Image;
@@ -174,7 +175,25 @@ pub fn alpha_blend(img: &Image, bg: f32) -> Image {
     }
 }
 
-pub fn encode_xyb(linear: &Image3, out: &mut Image3) {
+pub fn encode_xyb(linear: &Image3, out: &mut Image3)
+{
+    let level = Level::new();
+
+    if level.is_fallback()
+    {
+        encode_xyb_scale(linear, out);
+    }
+    else
+    {
+        dispatch!(
+            level, simd =>
+            encode_xyb_simd(simd, linear, out)
+        );
+    }
+}
+
+pub fn encode_xyb_scale(linear: &Image3, out: &mut Image3)
+{
     let pa = premul_absorb(INTENSITY_TARGET);
     for y in 0..linear.height {
         let a = linear.planes[0].row(y);
@@ -187,6 +206,44 @@ pub fn encode_xyb(linear: &Image3, out: &mut Image3) {
             out.planes[1].data[y * out.width + x] = oy;
             out.planes[2].data[y * out.width + x] = ob;
         }
+    }
+}
+
+pub fn encode_xyb_simd<S: Simd>(simd: S, linear: &Image3, out: &mut Image3)
+{
+    let pa = premul_absorb(INTENSITY_TARGET);
+    let simd_size = S::f32s::LEN;
+
+    let [p0, p1, p2, ..] = &linear.planes else {
+        panic!("image must have at least 3 planes");
+    };
+    let [o0, o1, o2, ..] = &mut out.planes else {
+        panic!("image must have at least 3 planes");
+    };
+
+    let n = p0.data.len();
+    let vec_end = n - n % simd_size;
+
+    for s in (0..vec_end).step_by(simd_size) {
+        let e = s + simd_size;
+        let a_s = S::f32s::from_slice(simd, &p0.data[s..e]);
+        let b_s = S::f32s::from_slice(simd, &p1.data[s..e]);
+        let c_s = S::f32s::from_slice(simd, &p2.data[s..e]);
+
+        let (px, py, pb) = to_xyb_simd(simd, a_s, b_s, c_s, &pa);
+        let (ox, oy, ob) = make_positive_xyb_simd(simd, px, py, pb);
+
+        ox.store_slice(&mut o0.data[s..e]);
+        oy.store_slice(&mut o1.data[s..e]);
+        ob.store_slice(&mut o2.data[s..e]);
+    }
+
+    for i in vec_end..n {
+        let (px, py, pb) = to_xyb(p0.data[i], p1.data[i], p2.data[i], &pa);
+        let (x, y, b) = make_positive_xyb(px, py, pb);
+        o0.data[i] = x;
+        o1.data[i] = y;
+        o2.data[i] = b;
     }
 }
 

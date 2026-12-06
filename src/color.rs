@@ -1,3 +1,6 @@
+use fearless_simd::{Select, Simd, SimdBase, SimdFloat, SimdFrom, SimdInt, SimdInto};
+use crate::image::Image3;
+
 const M: [f32; 9] = [
     0.30,
     1.0 - 0.078 - 0.30,
@@ -63,12 +66,12 @@ pub fn srgb_to_linear(x: f32) -> f32 {
     f32::from_bits(mag.to_bits() | sign)
 }
 
-fn cube_root_and_add(x: f32, add: f32) -> f32 {
-    const K_EXP_BIAS: i32 = 0x5480_0000u32 as i32;
-    const K_EXP_MUL: i32 = 0x002A_AAAA;
-    const K1_3: f32 = 1.0 / 3.0;
-    const K4_3: f32 = 4.0 / 3.0;
+const K_EXP_BIAS: i32 = 0x5480_0000u32 as i32;
+const K_EXP_MUL: i32 = 0x002A_AAAA;
+const K1_3: f32 = 1.0 / 3.0;
+const K4_3: f32 = 4.0 / 3.0;
 
+fn cube_root_and_add(x: f32, add: f32) -> f32 {
     let xa = x;
     let xa3 = K1_3 * xa;
 
@@ -90,6 +93,31 @@ fn cube_root_and_add(x: f32, add: f32) -> f32 {
     r2.mul_add(x, add)
 }
 
+fn cube_root_and_add_simd<S: Simd>(simd: S, x: S::f32s, add: S::f32s) -> S::f32s
+{
+    let k1_3_s = S::f32s::splat(simd, K1_3);
+    let xa = x;
+    let xa3 = k1_3_s * xa;
+
+    let m1 = xa.to_bits();
+    let sub = S::u32s::splat(simd, K_EXP_BIAS as u32) - (m1 >> 23u32)
+        * S::u32s::splat(simd, K_EXP_MUL as u32);
+    let zero = S::u32s::splat(simd, 0);
+    let cond = m1.simd_eq(zero);
+    let m2 = cond.select(zero, sub);
+    let mut r = S::f32s::from_bits(m2);
+
+    let k4_3_s = S::f32s::splat(simd, K4_3);
+    for _ in 0..3 {
+        let r2 = r * r;
+        r = (k4_3_s * r) - (xa3 * (r2 * r2))
+    }
+    let r2 = r * r;
+    r = (r - xa * (r2 * r2)).mul_add(k1_3_s, r);
+    let r2 = r * r;
+    r2.mul_add(x, add)
+}
+
 pub fn to_xyb(r: f32, g: f32, b: f32, pa: &PremulAbsorb) -> (f32, f32, f32) {
     let mixed0 = pa.m[0].mul_add(r, pa.m[1].mul_add(g, pa.m[2].mul_add(b, B0)));
     let mixed1 = pa.m[3].mul_add(r, pa.m[4].mul_add(g, pa.m[5].mul_add(b, B0)));
@@ -103,6 +131,47 @@ pub fn to_xyb(r: f32, g: f32, b: f32, pa: &PremulAbsorb) -> (f32, f32, f32) {
     (x, y, z)
 }
 
+pub fn to_xyb_simd<S: Simd>(simd: S, r: S::f32s, g: S::f32s, b: S::f32s, pa: &PremulAbsorb)
+    -> (S::f32s, S::f32s, S::f32s)
+{
+    let mixed0 = S::f32s::splat(simd, pa.m[0])
+        .mul_add(r, S::f32s::splat(simd, pa.m[1])
+            .mul_add(g, S::f32s::splat(simd, pa.m[2])
+                .mul_add(b, S::f32s::splat(simd, B0))));
+    let mixed1 = S::f32s::splat(simd, pa.m[3])
+        .mul_add(r, S::f32s::splat(simd, pa.m[4])
+            .mul_add(g, S::f32s::splat(simd, pa.m[5])
+                .mul_add(b, S::f32s::splat(simd, B0))));
+    let mixed2 = S::f32s::splat(simd, pa.m[6])
+        .mul_add(r, S::f32s::splat(simd, pa.m[7])
+            .mul_add(g, S::f32s::splat(simd, pa.m[8])
+                .mul_add(b, S::f32s::splat(simd, B0))));
+
+    let zero = S::f32s::splat(simd, 0.0);
+    let l0 = cube_root_and_add_simd(simd, mixed0.max(zero),
+                                    S::f32s::splat(simd, pa.neg_bias_cbrt[0]));
+    let l1 = cube_root_and_add_simd(simd, mixed1.max(zero),
+                                    S::f32s::splat(simd, pa.neg_bias_cbrt[1]));
+    let l2 = cube_root_and_add_simd(simd, mixed2.max(zero),
+                                    S::f32s::splat(simd, pa.neg_bias_cbrt[2]));
+
+    let t = S::f32s::splat(simd, 0.5);
+    let x = t * (l0 - l1);
+    let y = t* (l0 + l1);
+    let z = l2;
+    (x, y, z)
+}
+
 pub fn make_positive_xyb(x: f32, y: f32, b: f32) -> (f32, f32, f32) {
     (x * 14.0 + 0.42, y + 0.01, (b - y) + 0.55)
+}
+
+pub fn make_positive_xyb_simd<S: Simd>(simd: S, x: S::f32s, y: S::f32s, b: S::f32s)
+    -> (S::f32s, S::f32s, S::f32s)
+{
+    (
+        x * S::f32s::splat(simd, 14.0) + S::f32s::splat(simd, 0.42),
+        y + S::f32s::splat(simd, 0.01),
+        (b - y) + S::f32s::splat(simd, 0.55),
+    )
 }
