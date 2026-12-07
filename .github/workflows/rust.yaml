@@ -26,12 +26,6 @@ jobs:
             target: i686-unknown-linux-gnu
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-          # - os: ubuntu-latest
-          #   target: x86_64-unknown-linux-musl
-          # - os: ubuntu-latest
-          #   target: i686-unknown-linux-musl
-          # - os: ubuntu-24.04-arm
-          #   target: aarch64-unknown-linux-musl
           - os: macos-15-intel
             target: x86_64-apple-darwin
           - os: macos-latest
@@ -64,26 +58,26 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install pkgconfiglite -y
 
-#      - name: Install dav1d via vcpkg (Windows)
-#        if: runner.os == 'Windows'
-#        shell: pwsh
-#        run: |
-#          $triplet = switch ("${{ matrix.target }}") {
-#            'x86_64-pc-windows-msvc'   { 'x64-windows' }
-#            'i686-pc-windows-msvc'     { 'x86-windows' }
-#            'aarch64-pc-windows-msvc'  { 'arm64-windows' }
-#            default { throw "未知 target: ${{ matrix.target }}" }
-#          }
-#          Write-Host "使用 triplet: $triplet"
-#          vcpkg install "dav1d:$triplet"
-#
-#          $pkgConfigPath = "$env:VCPKG_INSTALLATION_ROOT\installed\$triplet\lib\pkgconfig"
-#          if ($env:PKG_CONFIG_PATH) {
-#            $env:PKG_CONFIG_PATH = "$pkgConfigPath;$env:PKG_CONFIG_PATH"
-#          } else {
-#            $env:PKG_CONFIG_PATH = $pkgConfigPath
-#          }
-#          "PKG_CONFIG_PATH=$env:PKG_CONFIG_PATH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install dav1d via vcpkg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $triplet = switch ("${{ matrix.target }}") {
+            'x86_64-pc-windows-msvc'   { 'x64-windows' }
+            'i686-pc-windows-msvc'     { 'x86-windows' }
+            'aarch64-pc-windows-msvc'  { 'arm64-windows' }
+            default { throw "未知 target: ${{ matrix.target }}" }
+          }
+          Write-Host "使用 triplet: $triplet"
+          vcpkg install "dav1d:$triplet"
+
+          $pkgConfigPath = "$env:VCPKG_INSTALLATION_ROOT\installed\$triplet\lib\pkgconfig"
+          if ($env:PKG_CONFIG_PATH) {
+            $env:PKG_CONFIG_PATH = "$pkgConfigPath;$env:PKG_CONFIG_PATH"
+          } else {
+            $env:PKG_CONFIG_PATH = $pkgConfigPath
+          }
+          "PKG_CONFIG_PATH=$env:PKG_CONFIG_PATH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Extract package and bin names
         id: meta
