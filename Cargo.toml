@@ -7,9 +7,7 @@ edition = "2024"
 aligned-vec = "0.6.4"
 fearless_simd = "1.3.0"
 fearless_simd_macros = "0.1.0"
-image = { version = "0.25.10", default-features = false,
-    features = ["nasm", "default-formats", "avif-native"]
-}
+image = { version = "0.25.10", default-features = false, features = ["nasm", "default-formats", "avif-native"] }
 jxl-image-rs-integration = "0.8.0"
 moxcms = "0.9"
 
