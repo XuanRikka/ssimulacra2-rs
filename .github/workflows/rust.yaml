@@ -213,3 +213,4 @@ jobs:
             artifacts/*/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: auto
