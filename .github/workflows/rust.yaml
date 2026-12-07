@@ -56,7 +56,7 @@ jobs:
 
       - name: Install pkg-config (Windows)
         if: runner.os == 'Windows'
-        run: choco install pkgconfiglite -y
+        run: choco install pkgconfiglite meson ninja -y
 
       - name: Install dav1d via vcpkg (Windows)
         if: runner.os == 'Windows'
