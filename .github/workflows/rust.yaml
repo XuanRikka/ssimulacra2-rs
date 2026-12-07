@@ -106,27 +106,10 @@ jobs:
         if: ${{ !contains(matrix.target, 'musl') }}
         run: rustup target add ${{ matrix.target }}
 
-      - name: Install Cross
-        run: cargo install cross
-
-      - name: Cache Docker layers
-        uses: actions/cache@v4
-        with:
-          path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-buildx-
-
       - name: Build
         shell: bash
         run: |
-          target="${{ matrix.target }}"
-          if [[ "$target" != *"windows"* ]] && \
-             ( [[ "$target" == *"i686"* ]] || [[ "$target" == *"musl"* ]] ); then
-            cross build --verbose --release --target "$target"
-          else
-            cargo build --verbose --release --target "$target"
-          fi
+          cargo build --verbose --release --target "$target"
         env:
           SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: auto
 
