@@ -58,27 +58,6 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install pkgconfiglite meson ninja nasm -y
 
-#      - name: Install dav1d via vcpkg (Windows)
-#        if: runner.os == 'Windows'
-#        shell: pwsh
-#        run: |
-#          $triplet = switch ("${{ matrix.target }}") {
-#            'x86_64-pc-windows-msvc'   { 'x64-windows' }
-#            'i686-pc-windows-msvc'     { 'x86-windows' }
-#            'aarch64-pc-windows-msvc'  { 'arm64-windows' }
-#            default { throw "未知 target: ${{ matrix.target }}" }
-#          }
-#          Write-Host "使用 triplet: $triplet"
-#          vcpkg install "dav1d:$triplet"
-#
-#          $pkgConfigPath = "$env:VCPKG_INSTALLATION_ROOT\installed\$triplet\lib\pkgconfig"
-#          if ($env:PKG_CONFIG_PATH) {
-#            $env:PKG_CONFIG_PATH = "$pkgConfigPath;$env:PKG_CONFIG_PATH"
-#          } else {
-#            $env:PKG_CONFIG_PATH = $pkgConfigPath
-#          }
-#          "PKG_CONFIG_PATH=$env:PKG_CONFIG_PATH" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
       - name: Extract package and bin names
         id: meta
         shell: bash
@@ -109,6 +88,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
+          target="${{ matrix.target }}"
           cargo build --verbose --release --target "$target"
         env:
           SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: auto
