@@ -127,6 +127,8 @@ jobs:
           else
             cargo build --verbose --release --target "$target"
           fi
+        env:
+          SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: auto
 
       - name: Package binary (Unix)
         if: ${{ !contains(matrix.target, 'windows') }}
@@ -196,6 +198,7 @@ jobs:
           name: ${{ steps.meta.outputs.package_name }}-${{ matrix.target }}
           path: ${{ steps.meta.outputs.package_name }}-${{ matrix.target }}.zip
 
+
   upload-release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
@@ -213,4 +216,3 @@ jobs:
             artifacts/*/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: auto
