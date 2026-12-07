@@ -47,16 +47,16 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libdav1d-dev
+          sudo apt-get install -y pkg-config libdav1d-dev nasm
 
       - name: Install deps (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install pkg-config dav1d
+          brew install pkg-config dav1d nasm
 
       - name: Install pkg-config (Windows)
         if: runner.os == 'Windows'
-        run: choco install pkgconfiglite meson ninja -y
+        run: choco install pkgconfiglite meson ninja nasm -y
 
 #      - name: Install dav1d via vcpkg (Windows)
 #        if: runner.os == 'Windows'
