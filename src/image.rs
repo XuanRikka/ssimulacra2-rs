@@ -1,3 +1,5 @@
+use aligned_vec::avec;
+
 #[derive(Clone)]
 pub struct Plane {
     pub width: usize,
@@ -10,7 +12,7 @@ impl Plane {
         Plane {
             width,
             height,
-            data: vec![0.0; width * height],
+            data: avec![[64] | 0.0; width * height].to_vec(),
         }
     }
 

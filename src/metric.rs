@@ -1,4 +1,5 @@
 use fearless_simd::{dispatch, Simd, SimdBase, Level};
+use fearless_simd_macros::simd;
 use crate::color::{make_positive_xyb, make_positive_xyb_simd, premul_absorb, srgb_to_linear, to_xyb, to_xyb_simd};
 use crate::gauss::{RecursiveGaussian, create_recursive_gaussian, fast_gaussian};
 use crate::image::{Image3, Plane};
@@ -209,6 +210,7 @@ pub fn encode_xyb_scale(linear: &Image3, out: &mut Image3)
     }
 }
 
+#[simd]
 pub fn encode_xyb_simd<S: Simd>(simd: S, linear: &Image3, out: &mut Image3)
 {
     let pa = premul_absorb(INTENSITY_TARGET);

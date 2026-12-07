@@ -1,5 +1,5 @@
-use fearless_simd::{Select, Simd, SimdBase, SimdFloat, SimdFrom, SimdInt, SimdInto};
-use crate::image::Image3;
+use fearless_simd::{Select, Simd, SimdBase, SimdFloat};
+use fearless_simd_macros::simd;
 
 const M: [f32; 9] = [
     0.30,
@@ -93,6 +93,7 @@ fn cube_root_and_add(x: f32, add: f32) -> f32 {
     r2.mul_add(x, add)
 }
 
+#[simd]
 fn cube_root_and_add_simd<S: Simd>(simd: S, x: S::f32s, add: S::f32s) -> S::f32s
 {
     let k1_3_s = S::f32s::splat(simd, K1_3);
@@ -131,6 +132,7 @@ pub fn to_xyb(r: f32, g: f32, b: f32, pa: &PremulAbsorb) -> (f32, f32, f32) {
     (x, y, z)
 }
 
+#[simd]
 pub fn to_xyb_simd<S: Simd>(simd: S, r: S::f32s, g: S::f32s, b: S::f32s, pa: &PremulAbsorb)
     -> (S::f32s, S::f32s, S::f32s)
 {
@@ -166,6 +168,7 @@ pub fn make_positive_xyb(x: f32, y: f32, b: f32) -> (f32, f32, f32) {
     (x * 14.0 + 0.42, y + 0.01, (b - y) + 0.55)
 }
 
+#[simd]
 pub fn make_positive_xyb_simd<S: Simd>(simd: S, x: S::f32s, y: S::f32s, b: S::f32s)
     -> (S::f32s, S::f32s, S::f32s)
 {
