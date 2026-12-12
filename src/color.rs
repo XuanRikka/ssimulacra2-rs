@@ -36,8 +36,8 @@ fn eval_rational_poly(x: f32, p: &[f32; 5], q: &[f32; 5]) -> f32 {
     let mut yp = p[4];
     let mut yq = q[4];
     for i in (0..4).rev() {
-        yp = yp * x + p[i];
-        yq = yq * x + q[i];
+        yp = yp.mul_add(x, p[i]);
+        yq = yq.mul_add(x, q[i]);
     }
     yp / yq
 }
@@ -85,10 +85,11 @@ fn cube_root_and_add(x: f32, add: f32) -> f32 {
 
     for _ in 0..3 {
         let r2 = r * r;
-        r = (K4_3 * r) - (xa3 * (r2 * r2));
+        r = (-xa3).mul_add(r2 * r2, K4_3 * r);
     }
     let r2 = r * r;
-    r = (r - xa * (r2 * r2)).mul_add(K1_3, r);
+    let t = (-xa).mul_add(r2 * r2, r);
+    r = K1_3.mul_add(t, r);
     let r2 = r * r;
     r2.mul_add(x, add)
 }
@@ -111,10 +112,11 @@ fn cube_root_and_add_simd<S: Simd>(simd: S, x: S::f32s, add: S::f32s) -> S::f32s
     let k4_3_s = S::f32s::splat(simd, K4_3);
     for _ in 0..3 {
         let r2 = r * r;
-        r = (k4_3_s * r) - (xa3 * (r2 * r2))
+        r = (-xa3).mul_add(r2 * r2, k4_3_s * r);
     }
     let r2 = r * r;
-    r = (r - xa * (r2 * r2)).mul_add(k1_3_s, r);
+    let t = (-xa).mul_add(r2 * r2, r);
+    r = k1_3_s.mul_add(t, r);
     let r2 = r * r;
     r2.mul_add(x, add)
 }
